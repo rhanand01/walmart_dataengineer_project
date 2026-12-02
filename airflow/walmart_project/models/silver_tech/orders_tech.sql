@@ -1,0 +1,18 @@
+-- configure incremental loading
+{{
+    config(
+        materialized='incremental',
+        unique_key='order_id'
+    )
+}}
+
+-- Query to select data from the source table
+SELECT 
+    * ,
+    current_timestamp() as processed_at
+FROM 
+    {{source('walmart_databricks', 'orders')}}
+
+{% if is_incremental() %}
+    WHERE updated_timestamp > (SELECT COALESCE(MAX(updated_timestamp), '1900-01-01') FROM {{ this }})
+{% endif %}
